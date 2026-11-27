@@ -14,15 +14,15 @@
 >
 > *Powered by bounded-authority AI orchestration.*
 
-> 🧭 **Where this fits on [phionyx.ai](https://phionyx.ai):** HearthOS surfaces under [**phionyx.ai/bounded-authority**](https://phionyx.ai/bounded-authority) as the household-scale demonstration of the bounded-authority pattern. The same primitives — scope, safety, ethics, state, approval, audit — scale up to the enterprise-grade Phionyx runtime documented at [phionyx.ai/sdk](https://phionyx.ai/sdk).
+> 🧭 **Where this fits on [phionyx.ai](https://phionyx.ai):** HearthOS surfaces under [**phionyx.ai/bounded-authority**](https://phionyx.ai/bounded-authority) as the household-scale demonstration of the bounded-authority pattern. The same primitives — scope, safety, ethics, state, approval, audit — appear at full fidelity across three distinct, separately-versioned upstream artefacts: the **engine** [`phionyx-core`](https://github.com/halvrenofviryel/phionyx-research) (the deterministic SDK; the 46-block canonical pipeline), the **self-governance gate** [`phionyx-pipeline-mcp`](https://pypi.org/project/phionyx-pipeline-mcp/) (the MCP server that verifies an agent's own claims against git-diff truth), and the vendor-neutral **AI Runtime Evidence Protocol (AIREP)** [`ai-runtime-evidence-protocol`](https://github.com/halvrenofviryel/ai-runtime-evidence-protocol) — an experimental, proposed open format for a per-decision *AI decision receipt*: one signed, hash-chained, offline-checkable record per runtime decision, readable by anyone and tied to no vendor. The public HearthOS demo (`apps/demo`) is a browser-only TypeScript reference app — it does **not** import any of those at runtime; the repository also contains non-demo surfaces (API/console) that are not part of the public demo. See [phionyx.ai/sdk](https://phionyx.ai/sdk) for the engine.
 
-HearthOS is a reference implementation of a bounded-authority household AI orchestration model: ten named agents, a three-tier policy engine (READ / PROPOSE / EXECUTE), explicit safety and approval gates, and a family-readable activity history. Built in TypeScript, runs offline by default with a deterministic mock LLM adapter, and ships a small public demo (Diagnostic / Weekly Reset / Boundary Script) that demonstrates the pattern in three minutes.
+HearthOS is a reference implementation of a bounded-authority household AI orchestration model: ten named agents, a three-tier policy engine (READ / PROPOSE / EXECUTE), explicit safety and approval gates, and a family-readable activity history. Built in TypeScript, runs offline by default with a deterministic mock LLM adapter, and ships a small public demo (Household Check / Weekly Reset / Boundary Script) that demonstrates the pattern in three minutes.
 
 It is intentionally **not** a product, not a hosted service, and not certified for any regulatory regime. It is a reference application — the kind of thing you read, run locally, fork, and adapt.
 
 ## Public demo vs reference surfaces
 
-`apps/demo` is the public-facing HearthOS funnel — three browser-only screens (Diagnostic, Weekly Reset, Boundary Script) designed for families and reachable from `phionyx.ai/hearthos`. No database, no API, no LLM. It runs entirely in the browser session.
+`apps/demo` is the public-facing HearthOS funnel — three browser-only screens (Household Check, Weekly Reset, Boundary Script) designed for families and reachable from `phionyx.ai/hearthos`. No database, no API, no LLM. It runs entirely in the browser session.
 
 `apps/chat` and `apps/console` are **reference surfaces** for developers and reviewers who want to inspect how the orchestrator, theme SDK, agent contracts, and chat-control console fit together on top of the same `@hearthos/core` package. They are not production services and they are not part of the public funnel.
 
@@ -33,7 +33,7 @@ If you are evaluating HearthOS as a family-tech demo, start with `apps/demo`. If
 ```
 hearthos/
 ├── apps/
-│   ├── demo/          # Public demo — Diagnostic, Weekly Reset, Boundary Script (port 3300)
+│   ├── demo/          # Public demo — Household Check, Weekly Reset, Boundary Script (port 3300)
 │   ├── chat/          # Vivid Chat theme — full orchestrator UI (port 3000)
 │   └── console/       # Read-only chat-control console (port 3200)
 ├── packages/
@@ -100,7 +100,7 @@ Three browser-only screens that demonstrate the bounded-authority pattern in thr
 
 | Route | What it does | Typical run time |
 |---|---|---|
-| `/diagnostic` | Twelve quick questions → a five-dimensional `HouseholdState` (load / friction / clarity / fatigue / risk) and a single recommended next move. | ≈ 3 min |
+| `/household-check` | Twelve quick questions → a five-dimensional `HouseholdState` (load / friction / clarity / fatigue / risk) and a single recommended next move. | ≈ 3 min |
 | `/weekly-reset` | Generates the week's three priorities, three child tasks, meal rhythm, risks to watch, and an explicit **parent-approval queue** ("these decisions should not run on autopilot"). | ≈ 5 min |
 | `/boundary-script` | Describe a recurring tough moment in one line → three matched scripts (soft / firm / repair). Inputs touching sensitive areas trigger the **input-safety gate**, which surfaces a visible "this needs explicit parent approval" banner. | ≈ 2 min |
 
@@ -156,14 +156,34 @@ pnpm --filter @hearthos/theme-sdk exec tsc --noEmit
 
 1. **Chat-first.** Human interaction is the primary surface; orchestration happens behind the scenes.
 2. **Theme-agnostic core.** All domain logic lives in `@hearthos/core`; themes are skins.
-3. **Policy-gated.** Every action passes through READ / PROPOSE / EXECUTE evaluation before it lands.
+3. **Policy-gated.** Actions handled by the demo's policy engine are evaluated as READ / PROPOSE / EXECUTE before they land — on the demo's integrated paths, which is not a claim of complete mediation over every possible action.
 4. **Bounded authority.** AI proposes; only the parent executes. High-stakes actions block until approved.
 5. **Offline-capable.** A deterministic mock LLM adapter ships in core — no API key, no network call.
 6. **Auditable.** Every significant action emits an entry; the public-facing UI surfaces these as *activity history*.
 
-## Phionyx-Lite
+## Two Phionyx profiles, made concrete
 
-A handful of gates in `@hearthos/core` (`gates/input-safety-gate.ts`, `gates/human-approval-gate.ts`) are inspired by — but **not the same as** — the heavier governance pipeline of the [phionyx-research](https://github.com/halvrenofviryel/phionyx-research) project. HearthOS does not import the full 46-block pipeline, the Φ telemetry, or the signed audit chain. Those live in a separate ecosystem.
+Phionyx is deployed as a **runtime profile** — a named subset of governance
+behaviour for the job in front of you. HearthOS is a worked example of **two**
+of them, and you can watch both run in the [browser demo](https://phionyx.ai/hearthos):
+
+| Profile | In HearthOS | Watch it live |
+|---|---|---|
+| **Safety Gate** (the boundary) | `gates/input-safety-gate.ts` + `gates/human-approval-gate.ts` + the READ / PROPOSE / EXECUTE policy engine: sensitive input is flagged and escalates to a parent; nothing executes from the AI side. | Boundary Script — type a line about money or a doctor; the gate fires and asks for parent approval. |
+| **Evidence** (the notary) | `apps/demo/lib/phionyx/envelope.ts`: each step becomes a hash-linked `bounded_authority_envelope` record with a public-keyed replay HMAC; `verifyChain()` re-derives the hash links and detects un-rechained edits — it does not verify the HMAC and does not provide producer authenticity or adversarial tamper resistance; `verifyBoundedAuthority()` checks 7 preservation rules. | Any module — download the audit chain `.jsonl`, change a byte, re-verify; the chain names the broken step. |
+
+→ **Full mapping, code tour, and the honest boundaries:** [`docs/PHIONYX_PROFILES.md`](docs/PHIONYX_PROFILES.md).
+The profiles, formally: [phionyx.ai/profiles](https://phionyx.ai/profiles).
+
+### How this relates to the upstream Phionyx projects
+
+The gates in `@hearthos/core` (`gates/input-safety-gate.ts`, `gates/human-approval-gate.ts`) are inspired by — but **not the same as** — the upstream Phionyx artefacts, each of which is a separate project with its own version line. HearthOS imports **none** of them at runtime:
+
+- **Engine** — [`phionyx-core`](https://github.com/halvrenofviryel/phionyx-research) (the deterministic SDK): the full **46-block canonical pipeline (contract v3.8.0)**, the physics-based state telemetry, and the signed audit chain. HearthOS imports **none** of these.
+- **Self-governance gate** — [`phionyx-pipeline-mcp`](https://pypi.org/project/phionyx-pipeline-mcp/): the MCP server that verifies an agent's own "I fixed / I tested / this changed" claims against git-diff truth — distinct from the SDK and from HearthOS.
+- **AI Runtime Evidence Protocol (AIREP)** — [`ai-runtime-evidence-protocol`](https://github.com/halvrenofviryel/ai-runtime-evidence-protocol): a vendor-neutral, *experimental* open format for a per-decision **AI decision receipt** — one signed, hash-chained, offline-checkable record per AI runtime decision (record groups: subject, input, claim, output, evidence, directive, scope, integrity), checkable by two cross-language first-party verifier implementations (Python + Node) over RFC 8785 canonical JSON. It is a *proposed* format, not a ratified standard. AIREP v0.2.0-beta.1 (9 September 2026) is an experimental prerelease with a first-party producer; the v0.1 line stays frozen and supported. Phionyx currently emits RGE records. RGE is being developed toward AIREP interoperability, but no released conformant RGE→AIREP projection exists yet; therefore Phionyx does not currently claim that RGE records are AIREP-conformant.
+
+HearthOS does not import the full 46-block pipeline, the physics telemetry, or the signed audit chain. Those live in the separate `phionyx-research` ecosystem above.
 
 A future `@hearthos/phionyx-adapter` package (not yet built) is the planned home for opt-in hash-chained activity export and richer telemetry integration. Until that ships, the activity stream here is a programmatic journal — useful for in-process audit, not a tamper-evident chain.
 
@@ -176,6 +196,7 @@ These bounds are load-bearing — treat them as part of the design, not as marke
 - Not authenticated. The REST API ships with no auth middleware; bounded-authority lives at the application layer, not the transport.
 - Not encrypted at rest. SQLite is plaintext on disk; suitable for development only.
 - Not tamper-evident. The activity stream is in-process state; cryptographic chaining is reserved for the (not-yet-built) Phionyx adapter.
+- The browser demo provides a deterministic hash-linked integrity demonstration and a public-keyed replay HMAC. It detects un-rechained edits, but does not provide producer authenticity or adversarial tamper resistance.
 - Not a clinical, therapeutic, or smart-home tool.
 - Not battle-tested. No third-party security review, no large-scale deployment, no extended field-test data.
 
