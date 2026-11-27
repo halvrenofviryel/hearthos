@@ -1,0 +1,46 @@
+{
+  "schema": "phionyx.project-engineering.v1",
+  "project": "hearthos",
+  "scope": "Bounded offline engineering checks; not customer or scientific acceptance",
+  "checks": {
+    "offline": [
+      {
+        "name": "core-unit",
+        "argv": [
+          "node",
+          "packages/core/node_modules/vitest/vitest.mjs",
+          "run",
+          "--root",
+          "packages/core",
+          "--no-cache",
+          "--reporter=verbose",
+          "--reporter=junit",
+          "--outputFile.junit={junit}"
+        ],
+        "requires_junit": true,
+        "timeout_seconds": 180
+      },
+      {
+        "name": "core-types",
+        "argv": [
+          "node",
+          "packages/core/node_modules/typescript/bin/tsc",
+          "--project",
+          "packages/core/tsconfig.json",
+          "--noEmit",
+          "--incremental",
+          "false"
+        ],
+        "timeout_seconds": 120
+      }
+    ]
+  },
+  "documentation": [
+    "docs/engineering/ENGINEERING.md",
+    "docs/engineering/ARCHITECTURE.md",
+    "docs/engineering/DEVELOPER.md",
+    "docs/engineering/TESTING.md"
+  ],
+  "customer_release_ready": false,
+  "setup": "Node>=20, pnpm9.15.0; pnpm install --frozen-lockfile. No database or live model needed for this profile."
+}
